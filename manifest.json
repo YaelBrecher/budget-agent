@@ -4,7 +4,7 @@
   "description": "מנהל תקציב משפחתי: מנתח קובץ CSV של תנועות בנק או אשראי, מסווג הוצאות לקטגוריות, מחשב סיכום חודשי ומפיק דוח תקציב בעברית עם המלצות חיסכון. הדוח נשמר רק לאחר אישור המשתמש. אינו נותן ייעוץ השקעות, מס או משפטי.",
   "creator_name": "yael_plonchak",
   "contact_information": "yael.plonchak@example.com",
-  "release_date": "2026-12-03",
+  "release_date": "2026-12-05",
   "repository_url": "https://github.com/YaelBrecher/budget-agent",
   "download_url": "https://github.com/YaelBrecher/budget-agent/releases/download/v1.0.0/family_budget_manager.zip",
   "target_audience": "משפחות ומשקי בית שרוצים לעקוב אחר ההוצאות החודשיות ולתכנן תקציב",

@@ -41,8 +41,8 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            name: budget-agent-windows
-            file: budget-agent-windows.exe
+            name: agent
+            file: agent.exe
           - os: macos-latest
             name: budget-agent-macos
             file: budget-agent-macos
@@ -62,6 +62,7 @@ jobs:
           pyinstaller --onefile --name ${{ matrix.name }}
           --add-data "manifest.json${{ runner.os == 'Windows' && ';' || ':' }}."
           --collect-all tiktoken --collect-all langchain_openai
+          --collect-all pdfplumber --collect-all pdfminer --collect-all pypdfium2
           --hidden-import tiktoken_ext.openai_public --hidden-import tiktoken_ext
           run_cli.py
       - name: Smoke test (no key needed)
@@ -74,9 +75,80 @@ jobs:
           name: ${{ matrix.name }}
           path: dist/${{ matrix.file }}
 
+  desktop:
+    # Track B: Tauri shell + FastAPI sidecar (PyInstaller). Optional: a failure here does not
+    # block the CLI release.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            bundle: dmg
+            ext: ""
+            console: ""
+            out: FamilyBudgetManager-macos.dmg
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bundle: nsis
+            ext: .exe
+            console: --noconsole
+            out: FamilyBudgetManager-Setup-windows.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build UI
+        working-directory: desktop
+        run: npm install && npm run build
+      - name: Build sidecar (FastAPI + agent)
+        shell: bash
+        run: |
+          pip install -r requirements-desktop.txt pyinstaller
+          SEP=$([ "$RUNNER_OS" = "Windows" ] && echo ";" || echo ":")
+          pyinstaller --onefile ${{ matrix.console }} --name budget-agent-server \
+            --add-data "manifest.json${SEP}." --add-data "agent/web${SEP}agent/web" \
+            --add-data "samples/transactions_sample.csv${SEP}samples" \
+            --collect-all tiktoken --collect-all langchain_openai --collect-submodules uvicorn \
+            --collect-all pdfplumber --collect-all pdfminer --collect-all pypdfium2 \
+            --hidden-import tiktoken_ext.openai_public --hidden-import tiktoken_ext \
+            run_server.py
+          cp "dist/budget-agent-server${{ matrix.ext }}" \
+            "desktop/src-tauri/binaries/budget-agent-server-${{ matrix.target }}${{ matrix.ext }}"
+      - name: Smoke test sidecar (no key needed)
+        shell: bash
+        run: |
+          export BUDGET_AGENT_HOME="$RUNNER_TEMP/budget-home"
+          "./dist/budget-agent-server${{ matrix.ext }}" --no-browser --port 8765 &
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:8765/api/info && break; sleep 1; done
+          curl -sf http://127.0.0.1:8765/ | grep -q 'id="root"'
+          curl -sf -X POST -H "X-Budget-Agent: 1" http://127.0.0.1:8765/api/sample
+      - name: Build app
+        working-directory: desktop
+        shell: bash
+        run: |
+          npx tauri icon app-icon.png
+          npx tauri build --bundles ${{ matrix.bundle }} --ci
+      - name: Collect installer
+        shell: bash
+        run: |
+          mkdir -p out
+          cp desktop/src-tauri/target/release/bundle/${{ matrix.bundle }}/*${{ matrix.bundle == 'dmg' && '.dmg' || '.exe' }} "out/${{ matrix.out }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          path: out/${{ matrix.out }}
+
   release:
     runs-on: ubuntu-latest
-    needs: [package, cli]
+    needs: [package, cli, desktop]
+    if: ${{ !cancelled() && needs.package.result == 'success' && needs.cli.result == 'success' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -90,9 +162,13 @@ jobs:
             echo
             echo "### Run the CLI"
             echo "1. Download the file for your system and \`transactions_sample.csv\`."
-            echo "2. Windows: \`.\\budget-agent-windows.exe\` (if SmartScreen warns: More info → Run anyway)."
+            echo "2. Windows: \`.\\agent.exe\` (if SmartScreen warns: More info → Run anyway)."
             echo "   macOS / Linux: \`chmod +x budget-agent-macos\` then \`./budget-agent-macos\`."
             echo "3. Paste your OpenRouter key when asked, then: \`analyze transactions_sample.csv\`."
+            echo
+            echo "### Desktop app (track B)"
+            echo "Windows: \`FamilyBudgetManager-Setup-windows.exe\` · macOS (Apple Silicon): \`FamilyBudgetManager-macos.dmg\`."
+            echo "The app is not code-signed: Windows SmartScreen → More info → Run anyway; macOS → right-click → Open."
             echo
             echo "### Catalog"
             echo "sha256 of \`family_budget_manager.zip\`: \`${{ needs.package.outputs.sha256 }}\`"
@@ -106,7 +182,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp samples/transactions_sample.csv assets/
+          rm -f assets/package.txt
           gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --notes-file notes.md --latest \
-            assets/family_budget_manager.zip assets/family_budget_manager.zip.sha256 \
-            assets/budget-agent-windows.exe assets/budget-agent-macos assets/budget-agent-linux \
-            assets/transactions_sample.csv
+            assets/*
