@@ -5,8 +5,8 @@
   "creator_name": "yael_plonchak",
   "contact_information": "yael.plonchak@example.com",
   "release_date": "2026-12-03",
-  "repository_url": "https://github.com/yael-plonchak/budget-agent",
-  "download_url": "https://github.com/yael-plonchak/budget-agent/releases/download/v1.0.0/family_budget_manager.zip",
+  "repository_url": "https://github.com/YaelBrecher/budget-agent",
+  "download_url": "https://github.com/YaelBrecher/budget-agent/releases/download/v1.0.0/family_budget_manager.zip",
   "target_audience": "משפחות ומשקי בית שרוצים לעקוב אחר ההוצאות החודשיות ולתכנן תקציב",
   "professional_fields": [
     "ניהול תקציב משק בית",
@@ -55,7 +55,7 @@
     "graph_id": "family_budget_manager",
     "graph_entry": "agent/graph.py:graph",
     "python": ">=3.11,<3.13",
-    "source_url": "https://github.com/yael-plonchak/budget-agent/releases/download/v1.0.0/family_budget_manager.zip",
+    "source_url": "https://github.com/YaelBrecher/budget-agent/releases/download/v1.0.0/family_budget_manager.zip",
     "input_schema": "messages",
     "accepts_files": [
       ".csv",

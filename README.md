@@ -60,7 +60,7 @@ flowchart LR
 ### From the Release (no Python needed)
 
 1. Download `agent.exe` (Windows) / `budget-agent-macos` / `budget-agent-linux` and
-   `transactions_sample.csv` from the [latest release](https://github.com/yael-plonchak/budget-agent/releases/latest).
+   `transactions_sample.csv` from the [latest release](https://github.com/YaelBrecher/budget-agent/releases/latest).
 2. Windows (PowerShell): `.\agent.exe` – if SmartScreen warns, click *More info → Run anyway*.
    macOS / Linux: `chmod +x budget-agent-macos && ./budget-agent-macos`
    (macOS may require *System Settings → Privacy & Security → Open Anyway*).
