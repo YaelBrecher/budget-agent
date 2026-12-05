@@ -1,22 +1,26 @@
 // Bundles the React UI into ../agent/web (served by the FastAPI sidecar). No Vite needed.
 import * as esbuild from "esbuild";
 import { copyFileSync, mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
 
-const out = new URL("../agent/web/", import.meta.url).pathname;
+// fileURLToPath gives a valid path on Windows too (URL.pathname would be "/D:/...").
+const here = path.dirname(fileURLToPath(import.meta.url));
+const out = path.join(here, "..", "agent", "web");
 mkdirSync(out, { recursive: true });
-copyFileSync(new URL("index.html", import.meta.url), `${out}index.html`);
+copyFileSync(path.join(here, "index.html"), path.join(out, "index.html"));
 
 const options = {
-  entryPoints: [new URL("src/main.jsx", import.meta.url).pathname],
+  entryPoints: [path.join(here, "src", "main.jsx")],
   bundle: true,
   minify: true,
   format: "esm",
   target: ["es2020", "safari15"],
   jsx: "automatic",
   loader: { ".css": "css" },
-  outfile: `${out}app.js`,
+  outfile: path.join(out, "app.js"),
   define: { "process.env.NODE_ENV": '"production"' },
-  nodePaths: process.env.NODE_PATH ? process.env.NODE_PATH.split(":") : [],
+  nodePaths: process.env.NODE_PATH ? process.env.NODE_PATH.split(path.delimiter) : [],
   logLevel: "info",
 };
 
