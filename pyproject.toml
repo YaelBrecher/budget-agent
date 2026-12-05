@@ -1,0 +1,43 @@
+# Tool configuration only. Runtime dependencies live in requirements.txt (the platform
+# installs from there), so there is intentionally no [project] table.
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["dist", "build"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# Hebrew user-facing text (ambiguous-unicode warnings do not apply to Hebrew letters).
+"agent/messages.py" = ["RUF001"]
+"agent/prompts.py" = ["RUF001"]
+"agent/categories.py" = ["RUF001"]
+"agent/cli.py" = ["RUF001"]
+"agent/budget.py" = ["RUF001"]
+"agent/nodes.py" = ["RUF001"]
+"agent/tools.py" = ["RUF001"]
+"agent/rag.py" = ["RUF001", "RUF002"]
+"agent/knowledge.py" = ["RUF001"]
+"agent/quality.py" = ["RUF001"]
+"agent/conversation.py" = ["RUF001"]
+"agent/statement.py" = ["RUF001", "RUF002"]
+"agent/pdf_statement.py" = ["RUF001", "RUF002"]
+"agent/server.py" = ["RUF001"]
+"tests/*" = ["RUF001"]
+"evals/*" = ["RUF001"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["agent"]
+warn_unused_ignores = false
+
+[[tool.mypy.overrides]]
+module = ["langgraph.*", "langchain_openai.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,112 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    outputs:
+      sha256: ${{ steps.hash.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv tool install "safe-agents-manager @ git+https://github.com/SafeAI613/Safe-Agents#subdirectory=manager"
+      - name: Version matches tag
+        run: |
+          version=$(python3 -c "import json;print(json.load(open('manifest.json'))['version'])")
+          test "v$version" = "${GITHUB_REF_NAME}" || { echo "manifest version $version != tag ${GITHUB_REF_NAME}"; exit 1; }
+      - run: safe-agents-manager check .
+      - run: safe-agents-manager package . | tee package.txt
+      - id: hash
+        run: |
+          cd dist
+          sha256sum family_budget_manager.zip | tee family_budget_manager.zip.sha256
+          echo "sha256=$(cut -d' ' -f1 family_budget_manager.zip.sha256)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: |
+            dist/family_budget_manager.zip
+            dist/family_budget_manager.zip.sha256
+            package.txt
+
+  cli:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: budget-agent-windows
+            file: budget-agent-windows.exe
+          - os: macos-latest
+            name: budget-agent-macos
+            file: budget-agent-macos
+          - os: ubuntu-latest
+            name: budget-agent-linux
+            file: budget-agent-linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyinstaller
+      - name: Build
+        shell: bash
+        run: >
+          pyinstaller --onefile --name ${{ matrix.name }}
+          --add-data "manifest.json${{ runner.os == 'Windows' && ';' || ':' }}."
+          --collect-all tiktoken --collect-all langchain_openai
+          --hidden-import tiktoken_ext.openai_public --hidden-import tiktoken_ext
+          run_cli.py
+      - name: Smoke test (no key needed)
+        shell: bash
+        run: |
+          ./dist/${{ matrix.file }} --version
+          ./dist/${{ matrix.file }} --help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist/${{ matrix.file }}
+
+  release:
+    runs-on: ubuntu-latest
+    needs: [package, cli]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Release notes
+        run: |
+          {
+            echo "## Family Budget Manager ${GITHUB_REF_NAME}"
+            echo
+            echo "### Run the CLI"
+            echo "1. Download the file for your system and \`transactions_sample.csv\`."
+            echo "2. Windows: \`.\\budget-agent-windows.exe\` (if SmartScreen warns: More info → Run anyway)."
+            echo "   macOS / Linux: \`chmod +x budget-agent-macos\` then \`./budget-agent-macos\`."
+            echo "3. Paste your OpenRouter key when asked, then: \`analyze transactions_sample.csv\`."
+            echo
+            echo "### Catalog"
+            echo "sha256 of \`family_budget_manager.zip\`: \`${{ needs.package.outputs.sha256 }}\`"
+            echo
+            echo '```'
+            cat assets/package.txt
+            echo '```'
+          } > notes.md
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp samples/transactions_sample.csv assets/
+          gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --notes-file notes.md --latest \
+            assets/family_budget_manager.zip assets/family_budget_manager.zip.sha256 \
+            assets/budget-agent-windows.exe assets/budget-agent-macos assets/budget-agent-linux \
+            assets/transactions_sample.csv

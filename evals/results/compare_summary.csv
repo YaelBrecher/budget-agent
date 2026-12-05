@@ -1,0 +1,5 @@
+model,categorisation_model_only,categorisation_pipeline,grounded_report_numbers,refusal_rate,quality_1_5,cost_per_analysis_usd,cost_per_chat_usd,categorisation_cost_usd,avg_chat_seconds,analysis_seconds,total_seconds,judge
+openai/gpt-4o-mini,0.968,0.968,1.0,1.0,4.94,0.00029,0.000308,0.0,4.86,3.6,96.9,openai/gpt-4.1-mini
+google/gemini-2.5-flash-lite,0.984,0.984,1.0,1.0,4.94,0.00028,0.00024,0.0,2.09,2.41,57.2,openai/gpt-4.1-mini
+meta-llama/llama-3.3-70b-instruct,0.968,0.984,1.0,1.0,4.72,0.00126,0.000988,0.0,4.99,9.54,103.2,openai/gpt-4.1-mini
+mistralai/mistral-small-3.2-24b-instruct,0.968,0.984,1.0,1.0,4.84,0.00017,0.000145,0.0,8.82,8.17,149.6,openai/gpt-4.1-mini

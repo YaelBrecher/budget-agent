@@ -1,0 +1,4 @@
+# Desktop app backend (track B). The platform and the CLI need only requirements.txt.
+-r requirements.txt
+fastapi>=0.115,<1
+uvicorn>=0.30,<1

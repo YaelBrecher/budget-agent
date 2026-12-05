@@ -1,0 +1,70 @@
+{
+  "name": "Family Budget Manager",
+  "version": "1.0.0",
+  "description": "מנהל תקציב משפחתי: מנתח קובץ CSV של תנועות בנק או אשראי, מסווג הוצאות לקטגוריות, מחשב סיכום חודשי ומפיק דוח תקציב בעברית עם המלצות חיסכון. הדוח נשמר רק לאחר אישור המשתמש. אינו נותן ייעוץ השקעות, מס או משפטי.",
+  "creator_name": "yael_plonchak",
+  "contact_information": "yael.plonchak@example.com",
+  "release_date": "2026-12-03",
+  "repository_url": "https://github.com/yael-plonchak/budget-agent",
+  "download_url": "https://github.com/yael-plonchak/budget-agent/releases/download/v1.0.0/family_budget_manager.zip",
+  "target_audience": "משפחות ומשקי בית שרוצים לעקוב אחר ההוצאות החודשיות ולתכנן תקציב",
+  "professional_fields": [
+    "ניהול תקציב משק בית",
+    "כלכלת המשפחה",
+    "ניתוח הוצאות"
+  ],
+  "tasks_capable_of_performing": [
+    "ניתוח קובץ CSV או PDF של תנועות בנק או כרטיס אשראי (זיהוי עמודות אוטומטי לכל בנק)",
+    "סיווג הוצאות לקטגוריות (מזון, דיור, תחבורה, חינוך, חשבונות ועוד)",
+    "סיכום הכנסות והוצאות לפי חודש ולפי קטגוריה",
+    "זיהוי מנויים חוזרים והוצאות חריגות",
+    "הכנת דוח תקציב חודשי ושמירתו לאחר אישור",
+    "בניית תקציב חודשי מומלץ והמלצות חיסכון בהוצאות הבית",
+    "מענה על שאלות חיסכון ממאגר מדריכים (RAG) עם ציון מקור"
+  ],
+  "examples_of_suitable_questions": [
+    "תנתח לי את הקובץ C:\\Users\\me\\Downloads\\bank_november.csv",
+    "כמה הוצאנו החודש על מזון?",
+    "באיזו קטגוריה ההוצאות עלו הכי הרבה לעומת החודש הקודם?",
+    "אילו מנויים חוזרים יש לנו?",
+    "תעזור לי לבנות תקציב חודשי למשפחה עם הכנסה של 14,000 ש\"ח",
+    "איך אפשר לצמצם את הוצאות החשמל והתקשורת?"
+  ],
+  "technical_specifications": {
+    "framework": "LangGraph",
+    "llm_provider": "OpenRouter",
+    "supported_models": [
+      "google/gemini-2.5-flash-lite",
+      "openai/gpt-4o-mini",
+      "meta-llama/llama-3.3-70b-instruct",
+      "mistralai/mistral-small-3.2-24b-instruct"
+    ],
+    "features_enabled": {
+      "rag": true,
+      "web_search": false,
+      "code_execution": false,
+      "mcp_support": false
+    },
+    "required_permissions": [
+      "local_file_read",
+      "local_file_write"
+    ]
+  },
+  "runtime": {
+    "manifest_version": 1,
+    "graph_id": "family_budget_manager",
+    "graph_entry": "agent/graph.py:graph",
+    "python": ">=3.11,<3.13",
+    "source_url": "https://github.com/yael-plonchak/budget-agent/releases/download/v1.0.0/family_budget_manager.zip",
+    "input_schema": "messages",
+    "accepts_files": [
+      ".csv",
+      ".pdf"
+    ],
+    "hitl": true,
+    "env_optional": [
+      "LANGSMITH_API_KEY"
+    ],
+    "default_model": "google/gemini-2.5-flash-lite"
+  }
+}
